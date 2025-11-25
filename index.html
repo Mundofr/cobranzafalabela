@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Página de Pago — Estilo Moderno</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" integrity="" crossorigin="anonymous">
+  <meta name="color-scheme" content="light dark">
+  <style>
+    :root{
+      --bg:#0f1724; /* deep navy */
+      --card:#0b1220;
+      --glass: rgba(255,255,255,0.05);
+      --accent: linear-gradient(90deg,#ff7a18,#af002d 60%);
+      --muted: #9aa4b2;
+      --success: #12b76a;
+      --danger: #ff4d6d;
+      font-family: 'Inter',system-ui,Arial;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;background:radial-gradient(1000px 600px at 10% 10%, rgba(255,122,24,0.06), transparent), var(--bg); color:#e6eef8}
+    .wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:40px}
+
+    .checkout{
+      width:1100px;max-width:calc(100% - 40px);display:grid;grid-template-columns:520px 1fr;gap:28px;align-items:start
+    }
+
+    .panel{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border-radius:16px;padding:26px;box-shadow:0 10px 30px rgba(2,6,23,0.7);backdrop-filter: blur(6px);border:1px solid rgba(255,255,255,0.03)}
+
+    /* LEFT: visual card */
+    .card-stage{perspective:1200px}
+    .card-3d{width:460px;max-width:100%;height:280px;margin:8px auto;transform-style:preserve-3d;transition:transform 700ms cubic-bezier(.2,.9,.3,1);position:relative}
+    .card-3d .face{position:absolute;inset:0;border-radius:14px;padding:22px;color:#fff;display:flex;flex-direction:column;justify-content:space-between;backface-visibility:hidden}
+    .card-front{background:linear-gradient(135deg,#141e30 0%,#0f2540 100%); box-shadow: 0 15px 40px rgba(2,8,23,0.6), inset 0 -1px 0 rgba(255,255,255,0.03)}
+    .card-back{transform:rotateY(180deg);background:linear-gradient(135deg,#0b1630,#071021)}
+
+    .brand{display:flex;justify-content:space-between;align-items:center}
+    .brand .logo{font-weight:800;letter-spacing:1px;background:var(--accent);-webkit-background-clip:text;background-clip:text;color:transparent;font-size:20px}
+    .chip{width:56px;height:40px;border-radius:6px;background:linear-gradient(180deg,#ffd29b,#ffb86b);box-shadow:0 6px 14px rgba(0,0,0,0.3)}
+
+    .card-number{font-size:20px;letter-spacing:2px;margin-top:12px}
+    .card-meta{display:flex;justify-content:space-between;align-items:center}
+    .holder{font-size:13px;text-transform:uppercase;color:rgba(255,255,255,0.8)}
+
+    .magstripe{height:48px;background:#0b0b0b;margin-top:16px;border-radius:8px}
+    .cvc-box{display:flex;justify-content:flex-end;align-items:center;padding-top:18px}
+    .cvc{background:linear-gradient(180deg,#e6eef8 0%, #d8e6f8 100%);color:#0b1220;padding:10px 14px;border-radius:6px;font-weight:700}
+
+    /* Form */
+    form{display:flex;flex-direction:column;gap:12px}
+    label{font-size:13px;color:var(--muted);display:block;margin-bottom:6px}
+    .row{display:flex;gap:12px}
+    .field{flex:1}
+    input[type=text],input[type=tel],select{width:100%;padding:12px 14px;border-radius:10px;border:1px solid rgba(255,255,255,0.06);background:rgba(255,255,255,0.02);color:inherit;font-size:15px;outline:none;transition:box-shadow .18s, transform .12s}
+    input:focus{box-shadow:0 6px 18px rgba(2,6,23,0.6);transform:translateY(-2px)}
+    .hint{font-size:12px;color:var(--muted);margin-top:6px}
+
+    .pay-btn{margin-top:8px;padding:12px 18px;border-radius:12px;background:var(--accent);border:none;color:white;font-weight:700;font-size:16px;cursor:pointer;box-shadow:0 8px 30px rgba(175,0,45,0.18)}
+
+    .errors{color:var(--danger);font-size:13px;margin-top:6px}
+
+    .mini{display:flex;gap:8px;align-items:center}
+
+    /* small responsive */
+    @media (max-width:880px){
+      .checkout{grid-template-columns:1fr;}
+      .card-3d{height:200px}
+    }
+     /* small responsive */
+    @media (max-width:480px){
+      .checkout{grid-template-columns:1fr;}
+      .card-3d{height:300px}
+    }
+
+    /* success toast */
+    .toast{position:fixed;right:20px;bottom:20px;background:linear-gradient(90deg,#14b8a6,#06b6d4);padding:12px 16px;border-radius:12px;color:#042e2b;box-shadow:0 8px 30px rgba(2,8,23,0.6);display:none}
+
+    /* small helpers for invalid state */
+    .invalid{border-color:rgba(255,77,109,0.9) !important}
+    .small-note{font-size:12px;color:var(--muted)}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="checkout">
+      <div class="panel">
+        <div class="card-stage">
+          <div class="card-3d" id="card3d" aria-hidden="true">
+            <div class="face card-front">
+              <div class="brand">
+                <div class="logo">Falabella</div>
+                <div class="chip" aria-hidden="true"></div>
+              </div>
+              <div>
+                <div class="card-number" id="displayNumber">•••• •••• •••• ••••</div>
+                <div class="card-meta">
+                  <div>
+                    <div class="small-note">Titular</div>
+                    <div class="holder" id="displayName">NOMBRE COMPLETO</div>
+                  </div>
+                  <div>
+                    <div class="small-note">Válido</div>
+                    <div class="holder" id="displayExpiry">MM/AA</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="face card-back" aria-hidden="true">
+              <div>
+                <div class="magstripe"></div>
+                <div class="cvc-box">
+                  <div class="cvc" id="displayCvc">•••</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="mini">
+          <div style="font-size:13px;color:var(--muted)">Paga con tarjeta</div>
+          <div style="margin-left:auto" class="small-note">Pago seguro • Encriptado</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <form id="paymentForm" novalidate>
+          <div>
+            <label for="cardNumber">Número de tarjeta</label>
+            <input id="cardNumber" name="cardNumber" type="tel" inputmode="numeric" maxlength="19" placeholder="1234 5678 9012 3456" autocomplete="cc-number" required>
+            <div class="errors" id="errNumber"></div>
+          </div>
+
+          <div class="row">
+            <div class="field">
+              <label for="cardName">Nombre en la tarjeta</label>
+              <input id="cardName" name="cardName" type="text" maxlength="60" placeholder="NOMBRE COMPLETO" autocomplete="cc-name" required>
+              <div class="errors" id="errName"></div>
+            </div>
+          </div>
+
+          <div class="row">
+            <div style="flex:0.6">
+              <label for="expiry">Fecha expiración</label>
+              <input id="expiry" name="expiry" type="tel" inputmode="numeric" maxlength="5" placeholder="MM/AA" autocomplete="cc-exp" required>
+              <div class="errors" id="errExpiry"></div>
+            </div>
+            <div style="flex:0.4">
+              <label for="cvc">CVC</label>
+              <input id="cvc" name="cvc" type="tel" inputmode="numeric" maxlength="4" placeholder="123" autocomplete="cc-csc" required>
+              <div class="errors" id="errCvc"></div>
+            </div>
+          </div>
+
+          <div>
+            <label for="installments">Cuotas</label>
+            <select id="installments">
+              <option value="1">1 pago</option>
+              <option value="3">3 cuotas</option>
+              <option value="6">6 cuotas</option>
+              <option value="12">12 cuotas</option>
+            </select>
+            <div class="hint">Elige cuotas disponibles para el pago (simulación).</div>
+          </div>
+
+          <button class="pay-btn" id="payBtn" type="submit"><i class="fa-solid fa-lock"></i> Pagar ahora</button>
+          <div class="errors" id="formError"></div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">Pago realizado con éxito ✅</div>
+
+  <script>
+    // --- Helpers ---
+    const el = id => document.getElementById(id);
+    const card3d = el('card3d');
+    const numberInput = el('cardNumber');
+    const nameInput = el('cardName');
+    const expiryInput = el('expiry');
+    const cvcInput = el('cvc');
+
+    // display fields
+    const displayNumber = el('displayNumber');
+    const displayName = el('displayName');
+    const displayExpiry = el('displayExpiry');
+    const displayCvc = el('displayCvc');
+
+    // formatters
+    function formatCardNumber(v){
+      return v.replace(/\D/g,'').replace(/(.{4})/g,'$1 ').trim();
+    }
+    function formatExpiry(v){
+      const a = v.replace(/\D/g,'').slice(0,4);
+      if(a.length>=3) return a.slice(0,2)+'/'+a.slice(2);
+      if(a.length>=1 && a.length<=2) return a;
+      return '';
+    }
+
+    // Luhn algorithm for basic card validation
+    function luhnCheck(num){
+      const s = num.replace(/\s+/g,'');
+      if(!/^[0-9]{13,19}$/.test(s)) return false;
+      let sum=0; let alt=false;
+      for(let i=s.length-1;i>=0;i--){
+        let n=parseInt(s.charAt(i),10);
+        if(alt){ n*=2; if(n>9) n-=9; }
+        sum+=n; alt=!alt;
+      }
+      return sum%10===0;
+    }
+
+    // validation
+    function validateNumber(){
+      const v = numberInput.value.replace(/\s/g,'');
+      const msg = el('errNumber');
+      if(!v){ msg.textContent = 'El número de tarjeta es obligatorio'; numberInput.classList.add('invalid'); return false }
+      if(!/^[0-9]{13,19}$/.test(v)){ msg.textContent = 'Formato inválido'; numberInput.classList.add('invalid'); return false }
+      if(!luhnCheck(v)){ msg.textContent = 'Número de tarjeta no válido'; numberInput.classList.add('invalid'); return false }
+      msg.textContent=''; numberInput.classList.remove('invalid'); return true
+    }
+    function validateName(){
+      const v = nameInput.value.trim(); const msg = el('errName');
+      if(!v){ msg.textContent='El nombre es obligatorio'; nameInput.classList.add('invalid'); return false }
+      if(v.length<3){ msg.textContent='Nombre muy corto'; nameInput.classList.add('invalid'); return false }
+      msg.textContent=''; nameInput.classList.remove('invalid'); return true
+    }
+    function validateExpiry(){
+      const v = expiryInput.value.replace(/\s/g,''); const msg = el('errExpiry');
+      if(!/^[0-9]{2}\/[0-9]{2}$/.test(v)){ msg.textContent='Formato MM/AA'; expiryInput.classList.add('invalid'); return false }
+      const [mm,yy] = v.split('/').map(x=>parseInt(x,10));
+      if(mm<1 || mm>12){ msg.textContent='Mes inválido'; expiryInput.classList.add('invalid'); return false }
+      const now = new Date(); const fullYear = 2000 + yy; // assumes 00-99 -> 2000-2099
+      const exp = new Date(fullYear, mm-1+1, 1); // first of next month
+      if(exp <= now){ msg.textContent='La tarjeta expiró'; expiryInput.classList.add('invalid'); return false }
+      msg.textContent=''; expiryInput.classList.remove('invalid'); return true
+    }
+    function validateCvc(){
+      const v = cvcInput.value.trim(); const msg = el('errCvc');
+      if(!/^[0-9]{3,4}$/.test(v)){ msg.textContent='CVC inválido'; cvcInput.classList.add('invalid'); return false }
+      msg.textContent=''; cvcInput.classList.remove('invalid'); return true
+    }
+
+    // live UI updates
+    numberInput.addEventListener('input', e=>{
+      const caret = e.target.selectionStart;
+      e.target.value = formatCardNumber(e.target.value);
+      displayNumber.textContent = e.target.value || '•••• •••• •••• ••••';
+    });
+    nameInput.addEventListener('input', e=>{
+      displayName.textContent = e.target.value.toUpperCase() || 'NOMBRE COMPLETO';
+    });
+    expiryInput.addEventListener('input', e=>{
+      e.target.value = formatExpiry(e.target.value);
+      displayExpiry.textContent = e.target.value || 'MM/AA';
+    });
+    cvcInput.addEventListener('input', e=>{
+      const v = e.target.value.replace(/\D/g,'').slice(0,4);
+      e.target.value = v; displayCvc.textContent = v ? v.replace(/./g,'•') : '•••';
+    });
+
+    // flip card when focusing cvc
+    cvcInput.addEventListener('focus', ()=>{
+      card3d.style.transform = 'rotateY(180deg)';
+    });
+    cvcInput.addEventListener('blur', ()=>{
+      card3d.style.transform = 'rotateY(0deg)';
+    });
+
+    // small interaction: tilt card with mouse move
+    (function addTilt(){
+      const stage = document.querySelector('.card-stage');
+      stage.addEventListener('mousemove', e=>{
+        const r = stage.getBoundingClientRect();
+        const x = (e.clientX - r.left)/r.width - 0.5;
+        const y = (e.clientY - r.top)/r.height - 0.5;
+        const rx = (y * 12).toFixed(2);
+        const ry = (x * -20).toFixed(2);
+        card3d.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg)`;
+      });
+      stage.addEventListener('mouseleave', ()=>{ card3d.style.transform = 'rotateX(0) rotateY(0)'; });
+    })();
+
+    // form submit
+    document.getElementById('paymentForm').addEventListener('submit', async function(ev){
+      ev.preventDefault();
+      el('formError').textContent='';
+      const ok = [validateNumber(), validateName(), validateExpiry(), validateCvc()].every(Boolean);
+      if(!ok){ el('formError').textContent = 'Corrige los errores antes de continuar'; return }
+
+      // simulate payment tokenization
+      try{
+        el('payBtn').disabled = true; el('payBtn').textContent = 'Procesando...';
+        await fakeNetworkDelay(900);
+        // here: call your backend endpoint to create a payment token / charge (Stripe, Culqi, etc.)
+        showToast('Pago autorizado. Recibo enviado.');
+        // reset UI
+        el('paymentForm').reset(); displayNumber.textContent='•••• •••• •••• ••••'; displayName.textContent='NOMBRE COMPLETO'; displayExpiry.textContent='MM/AA'; displayCvc.textContent='•••';
+      }catch(err){ el('formError').textContent = 'Error procesando el pago'; }
+      finally{ el('payBtn').disabled = false; el('payBtn').innerHTML = '<i class="fa-solid fa-lock"></i> Pagar ahora'; }
+    });
+
+    function fakeNetworkDelay(ms){ return new Promise(res=>setTimeout(res,ms)); }
+    function showToast(msg){ const t = el('toast'); t.textContent = msg; t.style.display='block'; setTimeout(()=>t.style.display='none',3500); }
+
+    // validate on blur
+    numberInput.addEventListener('blur', validateNumber);
+    nameInput.addEventListener('blur', validateName);
+    expiryInput.addEventListener('blur', validateExpiry);
+    cvcInput.addEventListener('blur', validateCvc);
+
+    // keyboard: allow only numbers for numeric fields
+    [numberInput, expiryInput, cvcInput].forEach(i=>{
+      i.addEventListener('keydown', e=>{
+        if(e.key.length===1 && /[^0-9\s\/]/.test(e.key)) e.preventDefault();
+      });
+    });
+
+    // small accessibility improvement: show tooltip for invalid elements on submit (optional)
+  </script>
+</body>
+</html>
